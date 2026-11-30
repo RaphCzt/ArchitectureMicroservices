@@ -1,13 +1,13 @@
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Response, status
+from fastapi import FastAPI, HTTPException, Response, status, Depends
 from src.api import TodoCreate, TodoUpdate, create_todo, get_todos, todos_db, delete_todo, get_todo, update_todo, replace_todo
 from uuid import UUID
 from src.config import Settings
+from src.security import get_current_user
 
 settings = Settings()
-app = FastAPI(title=settings.app_name)
-
+app = FastAPI(title=settings.app_name, dependencies=[Depends(get_current_user)])
 
 
 @app.post("/todos", status_code=status.HTTP_201_CREATED)
