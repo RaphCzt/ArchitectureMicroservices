@@ -6,6 +6,7 @@ from uuid import UUID
 from src.config import Settings
 from src.security import get_current_user
 
+
 settings = Settings()
 app = FastAPI(title=settings.app_name, dependencies=[Depends(get_current_user)])
 
@@ -58,3 +59,4 @@ def put_todo_endpoint(todo_id: UUID, todo_data: TodoCreate):  # PUT = remplaceme
     if not todo:
         raise HTTPException(status_code=404, detail="Todo non trouvé")
     return todo
+
