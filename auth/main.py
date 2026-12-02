@@ -6,6 +6,8 @@ from auth.config import Settings
 import secrets, hashlib, base64
 from urllib.parse import urlencode
 from fastapi.responses import RedirectResponse
+import httpx, jwt
+from fastapi import HTTPException
 
 settings = Settings()
 app = FastAPI(title="Auth service")
@@ -19,16 +21,14 @@ class User(BaseModel):
 users: dict[str, User] = {}
 
 
-def find_or_create(name: str) -> User:
-    if not name in users.keys():
-        user = User(id=uuid4(), name=name, roles=["user"])
-        users.setdefault(name, user)
-    
-    return users[name]
+def find_or_create(key: str, name: str) -> User:
+    if key not in users:
+        users[key] = User(id=uuid4(), name=name, roles=["user"])
+    return users[key]
     
 @app.get("/dev-login")
 def dev_login(as_: str = Query(..., alias="as")):
-    user = find_or_create(as_)
+    user = find_or_create(as_, as_)
     token = issue_token(user)
     return {"access_token": token, "token_type": "Bearer", "expires_in": 900}
 
@@ -55,6 +55,46 @@ def login():
         "code_challenge_method": "S256",
     }
     return RedirectResponse(f"{GOOGLE_AUTHORIZE}?{urlencode(params)}")
+
+GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
+GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs"
+google_keys = jwt.PyJWKClient(GOOGLE_JWKS)
+
+@app.get("/callback")
+def callback(code: str, state: str):
+    verifier = pending.pop(state, None)
+    if verifier is None:
+        raise HTTPException(status_code=400, detail="state inconnu ou déjà utilisé")
+    resp = httpx.post(GOOGLE_TOKEN, data= {
+        "grant_type":"authorization_code",
+        "code": code,
+        "redirect_uri": settings.google_redirect_uri,
+        "client_id": settings.google_client_id,
+        "client_secret": settings.google_client_secret,
+        "code_verifier": verifier,
+    }, timeout=10)
+
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail=resp.text)
+    id_token = resp.json()["id_token"]
+
+    try:
+        key = google_keys.get_signing_key_from_jwt(id_token).key
+        claims = jwt.decode(
+            id_token, key,
+            algorithms=["RS256"],
+            audience=settings.google_client_id,
+            issuer=["https://accounts.google.com", "accounts.google.com"],
+        )
+    except jwt.PyJWTError as e:
+        raise HTTPException(status_code=502, detail=f"id_token invalide : {e}")
+    user = find_or_create(claims["sub"], claims.get("name") or claims["email"])
+    token = issue_token(user)
+    return {"access_token": token, "token_type": "Bearer", "expires_in": 900}
+
+
+
+
     
 
 
