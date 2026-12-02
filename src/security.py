@@ -2,8 +2,12 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
 
+from src.config import Settings
+
+settings = Settings()
+
 bearer = HTTPBearer(auto_error=False)
-with open("/home/cytech/Archi Microservices/src/keys/public.pem") as f:
+with open(settings.jwt_public_key_path) as f:
     PUBLIC_KEY = f.read()
 
 def get_current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer)):

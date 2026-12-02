@@ -1,0 +1,43 @@
+# Lance les deux microservices :  docker compose up --build
+# Pendant le développement :      docker compose watch   (resynchronise le code à chaque sauvegarde)
+
+services:
+  auth:
+    build:
+      context: .
+      args:
+        SERVICE: auth
+        PORT: "8001"
+    ports:
+      - "8001:8001"
+    # Secrets Google (client_id, client_secret, redirect_uri), jamais dans l'image
+    env_file: auth/.env
+    volumes:
+      # Le service d'auth est le seul à recevoir la clé PRIVÉE : lui seul signe les jetons.
+      - ./keys/private.pem:/app/keys/private.pem:ro
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./auth
+          target: /app/auth
+        - action: rebuild
+          path: uv.lock
+
+  tasks:
+    build:
+      context: .
+      args:
+        SERVICE: src
+        PORT: "8000"
+    ports:
+      - "8000:8000"
+    volumes:
+      # Le service de tâches ne reçoit que la clé PUBLIQUE : il vérifie, il ne signe pas.
+      - ./keys/public.pem:/app/keys/public.pem:ro
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+        - action: rebuild
+          path: uv.lock

@@ -1,0 +1,25 @@
+# Rien de tout ça ne doit entrer dans l'image.
+
+# Environnements Python : l'image construit le sien à partir de uv.lock
+.venv
+venv
+**/__pycache__
+**/*.py[oc]
+
+# Secrets : fournis au lancement (env_file et volumes dans compose.yaml)
+**/.env
+keys/
+**/*.pem
+
+# Divers
+.git
+.gitignore
+.vscode
+.python-version
+Dockerfile
+compose.yaml
+.dockerignore
+README.md
+openapi.yaml
+requirements.txt
+taks.txt

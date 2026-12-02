@@ -79,8 +79,10 @@ def delete_todo(id: UUID) -> bool:
             return True
     return False
 
-def get_todos(tag: Optional[str] = None, tags: Optional[list[str]] = None) -> list[Todo]:
+def get_todos(tag: Optional[str] = None, tags: Optional[list[str]] = None, owner_id: Optional[UUID] = None) -> list[Todo]:
     result = todos_db
+    if owner_id is not None:  # None = pas de filtre (cas de l'admin)
+        result = [t for t in result if t.owner_id == owner_id]
     if tag:
         result = [t for t in result if tag in t.tags]
     if tags:
