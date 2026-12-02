@@ -12,8 +12,8 @@ app = FastAPI(title=settings.app_name, dependencies=[Depends(get_current_user)])
 
 
 @app.post("/todos", status_code=status.HTTP_201_CREATED)
-def create_todo_endpoint(todo: TodoCreate):
-    return create_todo(todo)
+def create_todo_endpoint(todo: TodoCreate, user: dict=Depends(get_current_user)):
+    return create_todo(todo, user["sub"])
 
 @app.get("/todos")
 def list_todos(tag: Optional[str] = None, tags: Optional[str]=None):

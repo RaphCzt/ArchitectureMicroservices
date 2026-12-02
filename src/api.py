@@ -15,6 +15,7 @@ class TodoCreate(BaseModel):
     description: Optional[str] = None
     state: State = Field(default=State.NDONE)
     tags: list[str] = Field(default_factory=list)
+    
 
 class TodoUpdate(BaseModel):
     title: str = Field(default=None, max_length=100)
@@ -29,12 +30,13 @@ class Todo(BaseModel):
     state: State = State.NDONE
     created_at : datetime
     tags: list[str] = Field(default_factory=list)
+    owner_id: UUID
 
 
 todos_db: list[Todo] = []
 
-def create_todo(todo_data: TodoCreate) -> Todo:
-    todo = Todo(**todo_data.model_dump(), id=uuid4(), created_at=datetime.now())
+def create_todo(todo_data: TodoCreate, owner_id: UUID) -> Todo:
+    todo = Todo(**todo_data.model_dump(), id=uuid4(), created_at=datetime.now(), owner_id=owner_id)
     todos_db.append(todo)
     return todo
 
@@ -60,7 +62,8 @@ def replace_todo(id: UUID, todo_data: TodoCreate) -> Optional[Todo]:
     new_todo = Todo(
         **todo_data.model_dump(),
         id = todo.id,
-        created_at=todo.created_at
+        created_at=todo.created_at,
+        owner_id=todo.owner_id,
     )
     for i, t in enumerate(todos_db):
         if t.id == id:
