@@ -2,6 +2,9 @@ from fastapi import FastAPI, Query
 from pydantic import BaseModel, Field
 from uuid import UUID, uuid4
 from auth.tokens import issue_token
+from auth.config import Settings
+
+settings = Settings()
 app = FastAPI(title="Auth service")
 
 
